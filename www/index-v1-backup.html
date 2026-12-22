@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دوز طلایی</title>
+<style>
+*{box-sizing:border-box}
+body{background:#101827;color:white;font-family:tahoma;text-align:center;padding:15px}
+h1{color:gold}
+.panel{max-width:380px;margin:20px auto;background:#1d2b40;padding:18px;border:1px solid gold;border-radius:18px}
+button,select{padding:13px;margin:6px;border:0;border-radius:10px;font-size:17px}
+.menu button{display:block;width:100%;background:gold;color:#111}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:20px auto}
+.cell{height:85px;background:#30445f;color:white;font-size:40px;border:2px solid gold}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>⭐ دوز طلایی ⭐</h1>
+<div id="menu" class="panel menu">
+<h2>شروع بازی</h2>
+<button onclick="start('ai')">🤖 بازی با هوش مصنوعی</button>
+<button onclick="start('local')">👥 بازی دونفره</button>
+<p>سختی ربات</p>
+<select id="difficulty">
+<option value="easy">آسان</option>
+<option value="medium">متوسط</option>
+<option value="hard">سخت</option>
+</select>
+</div>
+<div id="game" class="panel hidden">
+<p id="status">نوبت X</p>
+<div id="board"></div>
+<p id="score">X: 0 | O: 0</p>
+<button onclick="reset()">شروع دوباره</button>
+<button onclick="home()">منوی اصلی</button>
+</div>
+<script>
+let cells=[],turn="X",mode="local",over=false;
+let scores={X:0,O:0};
+const wins=[[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $=id=>document.getElementById(id);
+
+function start(m){
+ mode=m;
+ $("menu").classList.add("hidden");
+ $("game").classList.remove("hidden");
+ reset();
+}
+function home(){
+ $("game").classList.add("hidden");
+ $("menu").classList.remove("hidden");
+}
+function reset(){
+ cells=Array(9).fill("");
+ turn="X";over=false;
+ $("status").textContent="نوبت X";
+ draw();
+}
+function draw(){
+ $("board").innerHTML="";
+ cells.forEach((v,i)=>{
+  let b=document.createElement("button");
+  b.className="cell";
+  b.textContent=v;
+  b.style.color=v==="X"?"#00e5ff":"#ff5ca8";
+  b.style.textShadow="0 0 12px currentColor";
+  b.onclick=()=>play(i);
+  $("board").appendChild(b);
+ });
+ $("score").textContent="X: "+scores.X+" | O: "+scores.O;
+}
+function winner(a){
+ return wins.some(line=>line.every(i=>a[i]===a[line[0]]&&a[i]));
+}
+function play(i){
+ if(over||cells[i])return;
+ cells[i]=turn;
+ if(winner(cells)){
+  over=true;scores[turn]++;
+  $("status").textContent="🏆 برنده: "+turn;
+  draw();return;
+ }
+ if(cells.every(Boolean)){
+  over=true;$("status").textContent="مساوی!";
+  draw();return;
+ }
+ turn=turn==="X"?"O":"X";
+ $("status").textContent="نوبت "+turn;
+ draw();
+ if(mode==="ai"&&turn==="O"){
+  setTimeout(robot,350);
+ }
+}
+function robot(){
+ if(over)return;
+ let empty=cells.map((v,i)=>v===""?i:-1).filter(i=>i>=0);
+ if(!empty.length)return;
+ let level=$("difficulty").value;
+ let choice;
+ if(level==="easy"){
+  choice=empty[Math.floor(Math.random()*empty.length)];
+ }else{
+  choice=findMove("O");
+  if(choice===-1)choice=findMove("X");
+  if(choice===-1&&cells[4]==="")choice=4;
+  if(choice===-1)choice=empty[Math.floor(Math.random()*empty.length)];
+ }
+ play(choice);
+}
+function findMove(mark){
+ for(let i=0;i<9;i++){
+  if(cells[i])continue;
+  cells[i]=mark;
+  let w=winner(cells);
+  cells[i]="";
+  if(w)return i;
+ }
+ return -1;
+}
+draw();
+</script>
+</body>
+</html>
